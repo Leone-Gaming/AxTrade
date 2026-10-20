@@ -1,6 +1,6 @@
 package com.artillexstudios.axtrade.utils;
 
-import com.artillexstudios.axapi.utils.StringUtils;
+import com.artillexstudios.axtrade.utils.StringUtils;
 import revxrsal.commands.locales.LocaleReader;
 
 import java.util.Locale;

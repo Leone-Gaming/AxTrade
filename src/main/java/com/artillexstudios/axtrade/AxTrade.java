@@ -1,61 +1,65 @@
 package com.artillexstudios.axtrade;
 
-import com.artillexstudios.axapi.AxPlugin;
-import com.artillexstudios.axapi.config.Config;
-import com.artillexstudios.axapi.libs.boostedyaml.dvs.versioning.BasicVersioning;
-import com.artillexstudios.axapi.libs.boostedyaml.settings.dumper.DumperSettings;
-import com.artillexstudios.axapi.libs.boostedyaml.settings.general.GeneralSettings;
-import com.artillexstudios.axapi.libs.boostedyaml.settings.loader.LoaderSettings;
-import com.artillexstudios.axapi.libs.boostedyaml.settings.updater.UpdaterSettings;
-import com.artillexstudios.axapi.metrics.AxMetrics;
-import com.artillexstudios.axapi.utils.MessageUtils;
-import com.artillexstudios.axapi.utils.StringUtils;
-import com.artillexstudios.axapi.utils.featureflags.FeatureFlags;
-import com.artillexstudios.axapi.utils.file.FileUtils;
-import com.artillexstudios.axapi.utils.logging.LoggerNameFormat;
 import com.artillexstudios.axtrade.commands.CommandManager;
+import com.artillexstudios.axtrade.config.Config;
 import com.artillexstudios.axtrade.hooks.HookManager;
 import com.artillexstudios.axtrade.lang.LanguageManager;
 import com.artillexstudios.axtrade.listeners.EntityInteractListener;
 import com.artillexstudios.axtrade.listeners.TradeListeners;
 import com.artillexstudios.axtrade.safety.SafetyManager;
+import com.artillexstudios.axtrade.trade.TitleUpdater;
 import com.artillexstudios.axtrade.trade.TradeTicker;
+import com.artillexstudios.axtrade.utils.MessageUtils;
 import com.artillexstudios.axtrade.utils.NumberUtils;
+import com.artillexstudios.axtrade.utils.StringUtils;
 import com.artillexstudios.axtrade.utils.UpdateNotifier;
+import dev.dejvokep.boostedyaml.dvs.versioning.BasicVersioning;
+import dev.dejvokep.boostedyaml.settings.dumper.DumperSettings;
+import dev.dejvokep.boostedyaml.settings.general.GeneralSettings;
+import dev.dejvokep.boostedyaml.settings.loader.LoaderSettings;
+import dev.dejvokep.boostedyaml.settings.updater.UpdaterSettings;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.stream.Stream;
 
-public final class AxTrade extends AxPlugin {
+public final class AxTrade extends JavaPlugin {
     public static Config CONFIG;
     public static Config LANG;
     public static Config GUIS;
     public static Config HOOKS;
     public static Config TOGGLED;
     public static MessageUtils MESSAGEUTILS;
-    private static AxPlugin instance;
-    private static AxMetrics metrics;
+    private static AxTrade instance;
 
-    public static AxPlugin getInstance() {
+    public static AxTrade getInstance() {
         return instance;
     }
 
     @Override
-    public void load() {
+    public void onLoad() {
         // remove legacy libs
-        File libs = new File(getDataFolder(), "libs");
-        if (libs.exists()) {
-            FileUtils.deleteNested(libs.toPath());
-        }
-        File lib = new File(getDataFolder(), "lib");
-        if (lib.exists()) {
-            FileUtils.deleteNested(lib.toPath());
+        deleteRecursively(new File(getDataFolder(), "libs").toPath());
+        deleteRecursively(new File(getDataFolder(), "lib").toPath());
+    }
+
+    private void deleteRecursively(Path path) {
+        if (!Files.exists(path)) return;
+        try (Stream<Path> walk = Files.walk(path)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+        } catch (IOException ex) {
+            getLogger().warning("Failed to delete " + path + ": " + ex.getMessage());
         }
     }
 
     @Override
-    public void enable() {
+    public void onEnable() {
         instance = this;
 
         new Metrics(this, 21500);
@@ -68,12 +72,13 @@ public final class AxTrade extends AxPlugin {
 
         LanguageManager.reload();
 
-        MESSAGEUTILS = new MessageUtils(LANG.getBackingDocument(), "prefix", CONFIG.getBackingDocument());
+        MESSAGEUTILS = new MessageUtils(LANG, "prefix", CONFIG);
 
         getServer().getPluginManager().registerEvents(new EntityInteractListener(), this);
         getServer().getPluginManager().registerEvents(new TradeListeners(), this);
 
         HookManager.setupHooks();
+        TitleUpdater.setup();
         NumberUtils.reload();
 
         TradeTicker.start();
@@ -81,26 +86,14 @@ public final class AxTrade extends AxPlugin {
 
         CommandManager.load();
 
-        Bukkit.getConsoleSender().sendMessage(StringUtils.formatToString("&#00FFDD[AxTrade] Loaded plugin!"));
-
-        metrics = new AxMetrics(this, 8);
-        metrics.start();
+        Bukkit.getConsoleSender().sendMessage(StringUtils.format("&#00FFDD[AxTrade] Loaded plugin!"));
 
         UpdateNotifier.init(CONFIG, LANG);
         if (CONFIG.getBoolean("update-notifier.enabled", true)) new UpdateNotifier();
     }
 
     @Override
-    public void disable() {
-        if (metrics != null) metrics.cancel();
+    public void onDisable() {
         SafetyManager.stop();
-    }
-
-    @Override
-    public void updateFlags() {
-        FeatureFlags.PLACEHOLDER_API_HOOK.set(true);
-        FeatureFlags.PLACEHOLDER_API_IDENTIFIER.set("axtrade");
-        FeatureFlags.ENABLE_PACKET_LISTENERS.set(true);
-        FeatureFlags.LOGGER_NAME_FORMAT.set(LoggerNameFormat.NAMEABLE);
     }
 }

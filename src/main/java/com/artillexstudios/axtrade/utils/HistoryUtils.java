@@ -1,6 +1,6 @@
 package com.artillexstudios.axtrade.utils;
 
-import com.artillexstudios.axapi.utils.file.FileUtils;
+import com.artillexstudios.axtrade.AxTrade;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -15,7 +15,7 @@ public class HistoryUtils {
     private static final Path logsDir;
 
     static {
-        logsDir = FileUtils.getInstance().getFolder().toPath().resolve("logs");
+        logsDir = AxTrade.getInstance().getDataFolder().toPath().resolve("logs");
         try {
             Files.createDirectories(logsDir);
         } catch (IOException ex) {

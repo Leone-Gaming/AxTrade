@@ -120,7 +120,7 @@ public class TradePlayer {
 
     public Result setCurrency(String currency, String am) {
         final Double unformatted = NumberUtils.parseNumber(am);
-        if (unformatted == null && !com.artillexstudios.axapi.utils.NumberUtils.isDouble(am)) return Result.NOT_A_NUMBER;
+        if (unformatted == null && !NumberUtils.isDouble(am)) return Result.NOT_A_NUMBER;
         double amount = unformatted == null ? Double.parseDouble(am) : unformatted;
         if (Double.isNaN(amount)) return Result.NOT_A_NUMBER;
         final CurrencyHook currencyHook = HookManager.getCurrencyHook(currency);

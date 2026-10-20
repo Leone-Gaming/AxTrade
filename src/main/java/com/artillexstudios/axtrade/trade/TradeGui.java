@@ -1,24 +1,28 @@
 package com.artillexstudios.axtrade.trade;
 
-import com.artillexstudios.axapi.gui.SignInput;
-import com.artillexstudios.axapi.nms.NMSHandlers;
-import com.artillexstudios.axapi.scheduler.Scheduler;
-import com.artillexstudios.axapi.utils.Cooldown;
-import com.artillexstudios.axapi.utils.PaperUtils;
-import com.artillexstudios.axapi.utils.StringUtils;
 import com.artillexstudios.axtrade.hooks.HookManager;
 import com.artillexstudios.axtrade.hooks.currency.CurrencyHook;
 import com.artillexstudios.axtrade.safety.SafetyManager;
 import com.artillexstudios.axtrade.utils.BlacklistUtils;
+import com.artillexstudios.axtrade.utils.Cooldown;
 import com.artillexstudios.axtrade.utils.NumberUtils;
+import com.artillexstudios.axtrade.utils.Scheduler;
 import com.artillexstudios.axtrade.utils.ShulkerUtils;
+import com.artillexstudios.axtrade.utils.StringUtils;
 import com.artillexstudios.axtrade.utils.TaxUtils;
 import com.artillexstudios.axtrade.utils.Utils;
 import dev.triumphteam.gui.guis.BaseGui;
 import dev.triumphteam.gui.guis.Gui;
 import dev.triumphteam.gui.guis.GuiItem;
 import dev.triumphteam.gui.guis.StorageGui;
+import io.papermc.paper.dialog.Dialog;
+import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.DialogBase;
+import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.input.DialogInput;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickCallback;
 import org.bukkit.Tag;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -44,14 +48,15 @@ import static com.artillexstudios.axtrade.AxTrade.LANG;
 import static com.artillexstudios.axtrade.AxTrade.MESSAGEUTILS;
 
 public class TradeGui extends GuiFrame {
-    private static final Cooldown<Player> confirmCooldown = PaperUtils.isFolia() ? Cooldown.createSynchronized() : Cooldown.create();;
+    private static final Cooldown<Player> confirmCooldown = new Cooldown<>();
     protected final Trade trade;
     private final TradePlayer player;
     protected final StorageGui gui;
     protected final List<Integer> slots = getSlots("own-slots");
     protected final List<Integer> otherSlots = getSlots("partner-slots");
     private String currentTitle = "";
-    private boolean inSign = false;
+    // true while the player is in the currency dialog or shulker preview, so closing the trade gui does not abort
+    private boolean inInput = false;
 
     public TradeGui(@NotNull Trade trade, @NotNull TradePlayer player) {
         super(GUIS, player.getPlayer(), trade);
@@ -76,7 +81,7 @@ public class TradeGui extends GuiFrame {
             gui.open(player.getPlayer());
             updateTitle();
         };
-        Scheduler.get().execute(player.getPlayer(), runnable, runnable, 0);
+        Scheduler.run(player.getPlayer(), runnable, runnable);
         opened = true;
     }
 
@@ -195,7 +200,7 @@ public class TradeGui extends GuiFrame {
         }
 
         player.cancel();
-        Scheduler.get().run(scheduledTask -> trade.update());
+        Scheduler.run(trade::update);
     }
 
     private void handleClickBottom(InventoryClickEvent event) {
@@ -227,7 +232,7 @@ public class TradeGui extends GuiFrame {
         }
 
         player.cancel();
-        Scheduler.get().run(scheduledTask -> trade.update());
+        Scheduler.run(trade::update);
     }
 
     private void handleDrag(InventoryDragEvent event) {
@@ -242,7 +247,7 @@ public class TradeGui extends GuiFrame {
             break;
         }
 
-        Scheduler.get().run(scheduledTask -> trade.update());
+        Scheduler.run(trade::update);
         if (ownInv) return;
 
         if (!new HashSet<>(slots).containsAll(event.getInventorySlots())) {
@@ -254,7 +259,7 @@ public class TradeGui extends GuiFrame {
     }
 
     private void handleClose(InventoryCloseEvent event) {
-        if (inSign) return;
+        if (inInput) return;
         trade.abort();
     }
 
@@ -282,45 +287,60 @@ public class TradeGui extends GuiFrame {
         }
         player.cancel();
         trade.update();
-        inSign = true;
+        inInput = true;
         trade.prepTime = System.currentTimeMillis();
         event.getWhoClicked().closeInventory();
 
-        List<Component> lines = StringUtils.formatList(LANG.getStringList("currency-editor-sign"));
-        lines.set(0, Component.empty());
+        CurrencyHook currencyHook = HookManager.getCurrencyHook(currencyStr);
+        Map<String, String> replacements = Map.of("%currency%", currencyHook == null ? currencyStr : Utils.getFormattedCurrency(currencyHook));
+        double current = player.getCurrency(currencyStr);
+        ClickCallback.Options options = ClickCallback.Options.builder().uses(1).build();
 
-        SignInput sign = new SignInput.Builder().setLines(lines).setHandler((player1, result) -> {
+        Dialog dialog = Dialog.create(builder -> builder.empty()
+                .base(DialogBase.builder(StringUtils.format(LANG.getString("currency-editor-dialog.title", "Change %currency%"), replacements))
+                        // escape would close the dialog without a callback and leave the trade stuck
+                        .canCloseWithEscape(false)
+                        .afterAction(DialogBase.DialogAfterAction.CLOSE)
+                        .inputs(List.of(DialogInput.text("amount", StringUtils.format(LANG.getString("currency-editor-dialog.input", "Amount"), replacements))
+                                .initial(current == 0 ? "" : NumberUtils.formatPlain(current))
+                                .maxLength(32)
+                                .build()))
+                        .build())
+                .type(DialogType.confirmation(
+                        ActionButton.builder(StringUtils.format(LANG.getString("currency-editor-dialog.confirm", "Confirm"), replacements))
+                                .action(DialogAction.customClick((view, audience) -> handleCurrencyInput(currencyStr, view.getText("amount")), options))
+                                .build(),
+                        ActionButton.builder(StringUtils.format(LANG.getString("currency-editor-dialog.cancel", "Cancel"), replacements))
+                                .action(DialogAction.customClick((view, audience) -> reopenAfterInput(), options))
+                                .build()
+                )));
+
+        player.getPlayer().showDialog(dialog);
+    }
+
+    private void handleCurrencyInput(String currencyStr, @Nullable String input) {
+        if (trade.isEnded()) return;
+        trade.prepTime = System.currentTimeMillis();
+        TradePlayer.Result addResult = player.setCurrency(currencyStr, input == null ? "" : input.trim());
+        switch (addResult) {
+            case SUCCESS -> MESSAGEUTILS.sendLang(player.getPlayer(), "currency-editor.success");
+            case NOT_ENOUGH_CURRENCY -> MESSAGEUTILS.sendLang(player.getPlayer(), "currency-editor.not-enough");
+            default -> MESSAGEUTILS.sendLang(player.getPlayer(), "currency-editor.failed");
+        }
+        reopenAfterInput();
+    }
+
+    private void reopenAfterInput() {
+        Runnable runnable = () -> {
             if (trade.isEnded()) return;
-            trade.prepTime = System.currentTimeMillis();
-            String am = result[0];
-            TradePlayer.Result addResult = player.setCurrency(currencyStr, am);
-            if (addResult == TradePlayer.Result.SUCCESS) {
-                MESSAGEUTILS.sendLang(player1, "currency-editor.success");
-            } else {
-                switch (addResult) {
-                    case NOT_ENOUGH_CURRENCY -> {
-                        MESSAGEUTILS.sendLang(player1, "currency-editor.not-enough");
-                    }
-                    default -> {
-                        MESSAGEUTILS.sendLang(player1, "currency-editor.failed");
-                    }
-                }
-            }
-
-            Runnable runnable = () -> {
-                if (trade.isEnded()) return;
-                gui.open(player.getPlayer());
-                inSign = false;
-                trade.update();
-                currentTitle = "";
-                player.cancel();
-                updateTitle();
-            };
-            Scheduler.get().run(player.getPlayer(), task -> {
-                runnable.run();
-            }, runnable);
-        }).build(player.getPlayer());
-        sign.open();
+            gui.open(player.getPlayer());
+            inInput = false;
+            trade.update();
+            currentTitle = "";
+            player.cancel();
+            updateTitle();
+        };
+        Scheduler.run(player.getPlayer(), runnable, runnable);
     }
 
     public void handleShulkerClick(InventoryClickEvent event) {
@@ -331,7 +351,7 @@ public class TradeGui extends GuiFrame {
         }
         player.cancel();
         trade.update();
-        inSign = true;
+        inInput = true;
         trade.prepTime = System.currentTimeMillis();
         event.getWhoClicked().closeInventory();
 
@@ -343,15 +363,16 @@ public class TradeGui extends GuiFrame {
 
         shulkerGui.getInventory().setContents(ShulkerUtils.getStorageContents(event.getCurrentItem(), false).toArray(ItemStack[]::new));
         shulkerGui.setCloseGuiAction(e -> {
-            Scheduler.get().runLaterAt(player.getPlayer().getLocation(), () -> {
+            Runnable runnable = () -> {
                 if (trade.isEnded()) return;
                 trade.prepTime = System.currentTimeMillis();
                 gui.open(player.getPlayer());
-                inSign = false;
+                inInput = false;
                 trade.update();
                 currentTitle = "";
                 updateTitle();
-            }, 1);
+            };
+            Scheduler.runLater(player.getPlayer(), runnable, runnable, 1);
         });
         shulkerGui.open(player.getPlayer());
     }
@@ -394,12 +415,10 @@ public class TradeGui extends GuiFrame {
         Runnable runnable = () -> {
             Inventory topInv = player.getPlayer().getOpenInventory().getTopInventory();
             if (topInv.equals(gui.getInventory())) {
-                NMSHandlers.getNmsHandler().setTitle(player.getPlayer().getOpenInventory().getTopInventory(), StringUtils.format(newTitle));
+                TitleUpdater.setTitle(player.getPlayer(), StringUtils.format(newTitle));
             }
         };
 
-        Scheduler.get().runLater(player.getPlayer(), task -> {
-            runnable.run();
-        }, runnable, 1);
+        Scheduler.runLater(player.getPlayer(), runnable, runnable, 1);
     }
 }

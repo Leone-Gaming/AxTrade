@@ -1,6 +1,6 @@
 package com.artillexstudios.axtrade.utils;
 
-import com.artillexstudios.axapi.utils.StringUtils;
+import com.artillexstudios.axtrade.utils.StringUtils;
 import net.kyori.adventure.key.InvalidKeyException;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -18,7 +18,7 @@ public class SoundUtils {
         try {
             player.playSound(player, LANG.getString("sounds." + route), 1, 1);
         } catch (InvalidKeyException ex) {
-            Bukkit.getConsoleSender().sendMessage(StringUtils.formatToString("&#FF0000[AxTrade] The sound %sound% does not exist, section: %section%!".replace("%sound%", LANG.getString("sounds." + route)).replace("%section%", route)));
+            Bukkit.getConsoleSender().sendMessage(StringUtils.format("&#FF0000[AxTrade] The sound %sound% does not exist, section: %section%!".replace("%sound%", LANG.getString("sounds." + route)).replace("%section%", route)));
         }
     }
 }

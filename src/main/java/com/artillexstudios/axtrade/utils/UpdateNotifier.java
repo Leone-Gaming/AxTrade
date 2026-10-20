@@ -1,9 +1,8 @@
 package com.artillexstudios.axtrade.utils;
 
-import com.artillexstudios.axapi.config.Config;
-import com.artillexstudios.axapi.scheduler.Scheduler;
-import com.artillexstudios.axapi.utils.StringUtils;
 import com.artillexstudios.axtrade.AxTrade;
+import com.artillexstudios.axtrade.config.Config;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -43,19 +42,17 @@ public class UpdateNotifier implements Listener {
     }
 
     public UpdateNotifier() {
-        this.current = AxTrade.getInstance().getDescription().getVersion();
+        this.current = AxTrade.getInstance().getPluginMeta().getVersion();
 
         AxTrade.getInstance().getServer().getPluginManager().registerEvents(this, AxTrade.getInstance());
 
         long time = 30L * 60L * 20L;
-        Scheduler.get().runAsyncTimer(t -> {
+        Scheduler.runAsyncTimer(t -> {
             this.latest = readVersion();
             this.newest = !isOutdated(current);
 
             if (latest == null || newest) return;
-            Scheduler.get().runLaterAsync(t2 -> {
-                Bukkit.getConsoleSender().sendMessage(getMessage());
-            }, 50L);
+            Scheduler.runLaterAsync(() -> Bukkit.getConsoleSender().sendMessage(getMessage()), 50L);
             t.cancel();
         }, 0, time);
     }
@@ -65,16 +62,14 @@ public class UpdateNotifier implements Listener {
         if (latest == null || newest) return;
         if (!onJoin) return;
         if (!event.getPlayer().hasPermission(AxTrade.getInstance().getName().toLowerCase() + ".update-notify")) return;
-        Scheduler.get().runLaterAsync(t -> {
-            event.getPlayer().sendMessage(getMessage());
-        }, 50L);
+        Scheduler.runLaterAsync(() -> event.getPlayer().sendMessage(getMessage()), 50L);
     }
 
-    private String getMessage() {
+    private Component getMessage() {
         HashMap<String, String> map = new HashMap<>();
         map.put("%current%", current);
         map.put("%latest%", latest);
-        return StringUtils.formatToString(String.format("%s %s", prefix, updateNotifier), map);
+        return StringUtils.format(String.format("%s %s", prefix, updateNotifier), map);
     }
 
     @Nullable

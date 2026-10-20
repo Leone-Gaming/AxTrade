@@ -1,6 +1,5 @@
 package com.artillexstudios.axtrade.trade;
 
-import com.artillexstudios.axapi.utils.PaperUtils;
 import com.artillexstudios.axtrade.utils.SoundUtils;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
@@ -13,7 +12,7 @@ import java.util.Map;
 import static com.artillexstudios.axtrade.AxTrade.MESSAGEUTILS;
 
 public class Trades {
-    private static final List<Trade> trades = PaperUtils.isFolia() ? Collections.synchronizedList(new ArrayList<>()) : new ArrayList<>();
+    private static final List<Trade> trades = Collections.synchronizedList(new ArrayList<>());
 
     public static void addTrade(Player p1, Player p2) {
         Trade trade = new Trade(p1, p2);

@@ -1,11 +1,10 @@
 package com.artillexstudios.axtrade.request;
 
-import com.artillexstudios.axapi.nms.wrapper.ServerPlayerWrapper;
-import com.artillexstudios.axapi.utils.StringUtils;
 import com.artillexstudios.axtrade.api.events.AxTradeRequestEvent;
 import com.artillexstudios.axtrade.safety.SafetyManager;
 import com.artillexstudios.axtrade.trade.Trades;
 import com.artillexstudios.axtrade.utils.SoundUtils;
+import com.artillexstudios.axtrade.utils.StringUtils;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.Bukkit;
@@ -108,12 +107,11 @@ public class Requests {
         if (LANG.getSection("request.sent-receiver") == null) // this is for backwards compatibility
             MESSAGEUTILS.sendLang(receiver, "request.sent-receiver", replacements2);
         else {
-            ServerPlayerWrapper receiverWrap = ServerPlayerWrapper.wrap(receiver);
-            receiverWrap.message(StringUtils.format(CONFIG.getString("prefix") + LANG.getString("request.sent-receiver.info"), replacements2));
-            receiverWrap.message(StringUtils.format(LANG.getString("request.sent-receiver.accept.message"), replacements2)
+            receiver.sendMessage(StringUtils.format(CONFIG.getString("prefix") + LANG.getString("request.sent-receiver.info"), replacements2));
+            receiver.sendMessage(StringUtils.format(LANG.getString("request.sent-receiver.accept.message"), replacements2)
                     .hoverEvent(HoverEvent.showText(StringUtils.format(LANG.getString("request.sent-receiver.accept.hover"), replacements2)))
                     .clickEvent(ClickEvent.runCommand("/trade accept " + sender.getName())));
-            receiverWrap.message(StringUtils.format(LANG.getString("request.sent-receiver.deny.message"), replacements2)
+            receiver.sendMessage(StringUtils.format(LANG.getString("request.sent-receiver.deny.message"), replacements2)
                     .hoverEvent(HoverEvent.showText(StringUtils.format(LANG.getString("request.sent-receiver.deny.hover"), replacements2)))
                     .clickEvent(ClickEvent.runCommand("/trade deny " + sender.getName())));
         }
