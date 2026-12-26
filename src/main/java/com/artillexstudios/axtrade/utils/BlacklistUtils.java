@@ -1,7 +1,6 @@
 package com.artillexstudios.axtrade.utils;
 
-import com.artillexstudios.axapi.items.WrappedItemStack;
-import com.artillexstudios.axapi.libs.boostedyaml.block.implementation.Section;
+import dev.dejvokep.boostedyaml.block.implementation.Section;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -20,9 +19,8 @@ public class BlacklistUtils {
             if (list == null || list.isEmpty()) return false;
             for (ItemStack stack : ShulkerUtils.getStorageContents(it, true)) {
                 if (stack == null || stack.getType().isAir()) continue;
-                WrappedItemStack wrap = WrappedItemStack.wrap(stack);
                 for (Map<String, Object> map : list) {
-                    ItemMatcher matcher = new ItemMatcher(wrap, map);
+                    ItemMatcher matcher = new ItemMatcher(stack, map);
                     boolean result = matcher.isMatching();
                     if (result) return true;
                 }

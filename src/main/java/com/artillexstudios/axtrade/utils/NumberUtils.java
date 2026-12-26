@@ -2,6 +2,7 @@ package com.artillexstudios.axtrade.utils;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.text.ParseException;
@@ -35,6 +36,31 @@ public class NumberUtils {
             return shortFormat.parse(number.toUpperCase()).doubleValue();
         } catch (ParseException ex) {
             return null;
+        }
+    }
+
+    /**
+     * Number without grouping or trailing zeros, so it can be parsed back (e.g. 1500.5 -> "1500.5").
+     */
+    public static String formatPlain(double number) {
+        return BigDecimal.valueOf(number).stripTrailingZeros().toPlainString();
+    }
+
+    public static boolean isInt(String number) {
+        try {
+            Integer.parseInt(number);
+            return true;
+        } catch (NumberFormatException ex) {
+            return false;
+        }
+    }
+
+    public static boolean isDouble(String number) {
+        try {
+            Double.parseDouble(number);
+            return true;
+        } catch (NumberFormatException ex) {
+            return false;
         }
     }
 }

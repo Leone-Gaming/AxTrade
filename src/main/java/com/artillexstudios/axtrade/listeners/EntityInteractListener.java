@@ -1,8 +1,7 @@
 package com.artillexstudios.axtrade.listeners;
 
-import com.artillexstudios.axapi.utils.Cooldown;
-import com.artillexstudios.axapi.utils.PaperUtils;
 import com.artillexstudios.axtrade.request.Requests;
+import com.artillexstudios.axtrade.utils.Cooldown;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -12,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 import static com.artillexstudios.axtrade.AxTrade.CONFIG;
 
 public class EntityInteractListener implements Listener {
-    private static final Cooldown<Player> cooldown = PaperUtils.isFolia() ? Cooldown.createSynchronized() : Cooldown.create();
+    private static final Cooldown<Player> cooldown = new Cooldown<>();
 
     @EventHandler (ignoreCancelled = true)
     public void onInteract(@NotNull PlayerInteractEntityEvent event) {

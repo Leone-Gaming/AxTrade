@@ -74,13 +74,13 @@ request:
   expired: "&#CCFFEEYour trade request to &#00FFDD%player% &#CCFFEEhas expired!"
   disabled-trading: "&#CCFFEEYou have disabled trades! Use &#00FFDD/trade toggle &#CCFFEEto enable."
 
-# this must be 4 lines
-# note: currently the first line must be left empty
-currency-editor-sign:
-  - ""
-  - "-----------"
-  - "Write the new value"
-  - "in the first line"
+# the dialog that opens when clicking a currency in the trade gui
+# placeholders: %currency%
+currency-editor-dialog:
+  title: "&#00FFDDChange %currency%"
+  input: "&#CCFFEEAmount"
+  confirm: "&#00FF00Confirm"
+  cancel: "&#FF0000Cancel"
 
 # list of sounds: https://www.digminecraft.com/lists/sound_list_pc.php
 # set to "" to disable
@@ -116,4 +116,4 @@ update-notifier: "&#AAFFCCThere is a new version of the plugin available! &#DDDD
 safety: "&#FF0000This feature has been disabled for safety reasons and updating the plugin is required, please contact the server administrators."
 
 # do not change this
-version: 9
+version: 10

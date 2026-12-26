@@ -1,6 +1,5 @@
 package com.artillexstudios.axtrade.trade.logging;
 
-import com.artillexstudios.axapi.serializers.impl.ItemStackSerializer;
 import com.artillexstudios.axtrade.trade.logging.type.CurrencyTradeItem;
 import com.artillexstudios.axtrade.trade.logging.type.ItemStackTradeItem;
 import net.kyori.adventure.text.Component;
@@ -8,6 +7,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Base64;
 
 public interface TradeItem {
 
@@ -31,7 +31,8 @@ public interface TradeItem {
                 throw new SQLException("Trade item row has no serialized item data");
             }
 
-            final ItemStack item = new ItemStackSerializer().deserialize(itemData);
+            // the mime decoder also reads the line breaks in rows written through AxAPI
+            final ItemStack item = ItemStack.deserializeBytes(Base64.getMimeDecoder().decode(itemData));
             return new ItemStackTradeItem(item);
         }
     }

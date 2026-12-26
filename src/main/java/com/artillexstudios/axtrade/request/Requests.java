@@ -1,11 +1,10 @@
 package com.artillexstudios.axtrade.request;
 
-import com.artillexstudios.axapi.nms.wrapper.ServerPlayerWrapper;
-import com.artillexstudios.axapi.utils.StringUtils;
 import com.artillexstudios.axtrade.api.events.AxTradeRequestEvent;
 import com.artillexstudios.axtrade.safety.SafetyManager;
 import com.artillexstudios.axtrade.trade.Trades;
 import com.artillexstudios.axtrade.utils.SoundUtils;
+import com.artillexstudios.axtrade.utils.StringUtils;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.Bukkit;
@@ -13,9 +12,9 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static com.artillexstudios.axtrade.AxTrade.CONFIG;
 import static com.artillexstudios.axtrade.AxTrade.LANG;
@@ -23,7 +22,7 @@ import static com.artillexstudios.axtrade.AxTrade.MESSAGEUTILS;
 import static com.artillexstudios.axtrade.AxTrade.TOGGLED;
 
 public class Requests {
-    private static final List<Request> requests = new ArrayList<>();
+    private static final List<Request> requests = new CopyOnWriteArrayList<>();
 
     public static void addRequest(@NotNull Player sender, @NotNull Player receiver) {
         if (!SafetyManager.TRADING.get()) {
@@ -108,12 +107,11 @@ public class Requests {
         if (LANG.getSection("request.sent-receiver") == null) // this is for backwards compatibility
             MESSAGEUTILS.sendLang(receiver, "request.sent-receiver", replacements2);
         else {
-            ServerPlayerWrapper receiverWrap = ServerPlayerWrapper.wrap(receiver);
-            receiverWrap.message(StringUtils.format(CONFIG.getString("prefix") + LANG.getString("request.sent-receiver.info"), replacements2));
-            receiverWrap.message(StringUtils.format(LANG.getString("request.sent-receiver.accept.message"), replacements2)
+            receiver.sendMessage(StringUtils.format(CONFIG.getString("prefix") + LANG.getString("request.sent-receiver.info"), replacements2));
+            receiver.sendMessage(StringUtils.format(LANG.getString("request.sent-receiver.accept.message"), replacements2)
                     .hoverEvent(HoverEvent.showText(StringUtils.format(LANG.getString("request.sent-receiver.accept.hover"), replacements2)))
                     .clickEvent(ClickEvent.runCommand("/trade accept " + sender.getName())));
-            receiverWrap.message(StringUtils.format(LANG.getString("request.sent-receiver.deny.message"), replacements2)
+            receiver.sendMessage(StringUtils.format(LANG.getString("request.sent-receiver.deny.message"), replacements2)
                     .hoverEvent(HoverEvent.showText(StringUtils.format(LANG.getString("request.sent-receiver.deny.hover"), replacements2)))
                     .clickEvent(ClickEvent.runCommand("/trade deny " + sender.getName())));
         }

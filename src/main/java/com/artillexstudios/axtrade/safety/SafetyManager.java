@@ -1,17 +1,19 @@
 package com.artillexstudios.axtrade.safety;
 
-import com.artillexstudios.axapi.executor.ExceptionReportingScheduledThreadPool;
-import com.artillexstudios.axapi.utils.ExceptionUtils;
-import com.artillexstudios.axapi.utils.Version;
-import com.artillexstudios.axapi.utils.http.Requests;
 import com.artillexstudios.axtrade.AxTrade;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.Map;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -42,10 +44,11 @@ public enum SafetyManager {
     }
 
     private static void check() {
-        String str = "https://api.artillex-studios.com/safety/?plugin=%s&version=%s&mc=%s".formatted(instance.getName(), instance.getDescription().getVersion(), Version.getProtocolVersion());
+        String str = "https://api.artillex-studios.com/safety/?plugin=%s&version=%s&mc=%s".formatted(instance.getName(), instance.getPluginMeta().getVersion(), Bukkit.getUnsafe().getProtocolVersion());
         JsonArray disabled;
-        try {
-            String body = Requests.get(str, Map.of()).body();
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(str)).timeout(Duration.ofSeconds(10)).GET().build();
+            String body = client.send(request, HttpResponse.BodyHandlers.ofString()).body();
             disabled = gson.fromJson(body, JsonArray.class);
         } catch (Exception ex) {
             return;
@@ -57,7 +60,10 @@ public enum SafetyManager {
         }
         safe = true;
         for (JsonElement jsonElement : disabled) {
-            ExceptionUtils.catching(() -> SafetyManager.valueOf(jsonElement.getAsString()).set(false));
+            try {
+                SafetyManager.valueOf(jsonElement.getAsString()).set(false);
+            } catch (IllegalArgumentException ignored) {
+            }
             safe = false;
         }
         if (!safe) notifier.sendAlert();
@@ -67,8 +73,14 @@ public enum SafetyManager {
         if (!CONFIG.getBoolean("enable-safety", true)) return;
         if (service != null) return;
         notifier = new Notifier();
-        service = new ExceptionReportingScheduledThreadPool(0, Thread.ofVirtual().factory());
-        service.scheduleAtFixedRate(SafetyManager::check, 0, 3, TimeUnit.MINUTES);
+        service = Executors.newScheduledThreadPool(0, Thread.ofVirtual().factory());
+        service.scheduleAtFixedRate(() -> {
+            try {
+                check();
+            } catch (Exception ex) {
+                instance.getLogger().warning("Safety check failed: " + ex);
+            }
+        }, 0, 3, TimeUnit.MINUTES);
     }
 
     public static void stop() {

@@ -1,9 +1,8 @@
 package com.artillexstudios.axtrade.lang;
 
-import com.artillexstudios.axapi.config.Config;
-import com.artillexstudios.axapi.utils.StringUtils;
-import com.artillexstudios.axapi.utils.Version;
 import com.artillexstudios.axtrade.AxTrade;
+import com.artillexstudios.axtrade.config.Config;
+import com.artillexstudios.axtrade.utils.StringUtils;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -18,7 +17,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Base64;
-import java.util.List;
 import java.util.Map;
 
 import static com.artillexstudios.axtrade.AxTrade.CONFIG;
@@ -34,10 +32,9 @@ public class LanguageManager {
         translations = new Config(file);
         if (exists && !translations.getBackingDocument().isEmpty(true)) return;
 
-        final List<String> versions = Version.getServerVersion().getVersions();
-        final String version = versions.getLast();
+        final String version = Bukkit.getMinecraftVersion();
         final String url = "https://api.github.com/repos/InventivetalentDev/minecraft-assets/contents/assets/minecraft/lang/" + lang + ".json?ref=" + version;
-        Bukkit.getConsoleSender().sendMessage(StringUtils.formatToString("&#00FF00╠ &#AAFFAADownloading &f" + lang + " &#AAFFAAlanguage files.."));
+        Bukkit.getConsoleSender().sendMessage(StringUtils.format("&#00FF00╠ &#AAFFAADownloading &f" + lang + " &#AAFFAAlanguage files.."));
 
         final HttpClient client = HttpClient.newHttpClient();
         final HttpRequest request = HttpRequest.newBuilder()
