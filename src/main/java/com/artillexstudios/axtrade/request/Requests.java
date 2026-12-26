@@ -12,9 +12,9 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static com.artillexstudios.axtrade.AxTrade.CONFIG;
 import static com.artillexstudios.axtrade.AxTrade.LANG;
@@ -22,7 +22,7 @@ import static com.artillexstudios.axtrade.AxTrade.MESSAGEUTILS;
 import static com.artillexstudios.axtrade.AxTrade.TOGGLED;
 
 public class Requests {
-    private static final List<Request> requests = new ArrayList<>();
+    private static final List<Request> requests = new CopyOnWriteArrayList<>();
 
     public static void addRequest(@NotNull Player sender, @NotNull Player receiver) {
         if (!SafetyManager.TRADING.get()) {

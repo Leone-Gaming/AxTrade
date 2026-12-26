@@ -8,7 +8,9 @@ import com.artillexstudios.axtrade.listeners.EntityInteractListener;
 import com.artillexstudios.axtrade.listeners.TradeListeners;
 import com.artillexstudios.axtrade.safety.SafetyManager;
 import com.artillexstudios.axtrade.trade.TitleUpdater;
+import com.artillexstudios.axtrade.trade.Trade;
 import com.artillexstudios.axtrade.trade.TradeTicker;
+import com.artillexstudios.axtrade.trade.Trades;
 import com.artillexstudios.axtrade.trade.logging.database.Database;
 import com.artillexstudios.axtrade.utils.MessageUtils;
 import com.artillexstudios.axtrade.utils.NumberUtils;
@@ -97,6 +99,10 @@ public final class AxTrade extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // the offered items only exist inside the trade windows, hand them back before the server saves
+        for (Trade trade : Trades.getTrades()) {
+            trade.shutdown();
+        }
         Database.close();
         SafetyManager.stop();
     }

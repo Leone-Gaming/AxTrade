@@ -39,9 +39,11 @@ public final class Scheduler {
 
     /**
      * Runs on the entity's thread; {@code retired} runs instead if the entity was removed first.
+     *
+     * @return false if the entity is already gone, then neither of them runs
      */
-    public static void run(Entity entity, Runnable runnable, Runnable retired) {
-        entity.getScheduler().run(AxTrade.getInstance(), task -> runnable.run(), retired);
+    public static boolean run(Entity entity, Runnable runnable, Runnable retired) {
+        return entity.getScheduler().run(AxTrade.getInstance(), task -> runnable.run(), retired) != null;
     }
 
     public static void runLater(Entity entity, Runnable runnable, Runnable retired, long delay) {

@@ -1,10 +1,8 @@
 package com.artillexstudios.axtrade.trade;
 
-import com.artillexstudios.axtrade.request.Request;
 import com.artillexstudios.axtrade.request.Requests;
 import com.artillexstudios.axtrade.utils.Scheduler;
 
-import java.util.Iterator;
 import java.util.Map;
 
 import static com.artillexstudios.axtrade.AxTrade.CONFIG;
@@ -15,27 +13,16 @@ public class TradeTicker {
     public static void start() {
         Scheduler.runTimer(() -> {
             for (Trade trade : Trades.getTrades()) {
-                if (trade.isEnded()) continue;
-                if (!(trade.player1.hasConfirmed() && trade.player2.hasConfirmed())) continue;
-
-                if (trade.player1.getConfirmed() == 1) {
-                    trade.complete();
-                    continue;
-                }
-
-                trade.player1.tick();
-                trade.player2.tick();
+                trade.tick();
             }
 
-            Iterator<Request> iterator = Requests.getRequests().iterator();
-            while (iterator.hasNext()) {
-                Request request = iterator.next();
-                if (System.currentTimeMillis() - request.getTime() <= CONFIG.getInt("trade-request-expire-seconds", 60) * 1_000L) continue;
+            Requests.getRequests().removeIf(request -> {
+                if (System.currentTimeMillis() - request.getTime() <= CONFIG.getInt("trade-request-expire-seconds", 60) * 1_000L) return false;
                 if (request.isActive()) {
                     MESSAGEUTILS.sendLang(request.getSender(), "request.expired", Map.of("%player%", request.getReceiver().getName()));
                 }
-                iterator.remove();
-            }
+                return true;
+            });
         }, 20, 20);
     }
 }

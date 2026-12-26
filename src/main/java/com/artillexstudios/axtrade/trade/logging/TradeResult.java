@@ -1,16 +1,19 @@
 package com.artillexstudios.axtrade.trade.logging;
 
+import com.artillexstudios.axtrade.hooks.currency.CurrencyHook;
 import com.artillexstudios.axtrade.hooks.currency.ExperienceHook;
 import com.artillexstudios.axtrade.hooks.currency.VaultHook;
-import com.artillexstudios.axtrade.trade.TradePlayer;
 import com.artillexstudios.axtrade.trade.logging.type.CurrencyTradeItem;
 import com.artillexstudios.axtrade.trade.logging.type.ItemStackTradeItem;
+
+import org.bukkit.inventory.ItemStack;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class TradeResult {
 
@@ -23,56 +26,21 @@ public class TradeResult {
     }
 
     /**
-     * Creates a new trade result
-     *
-     * @param parent the player giving items
-     * @param target the player receiving items
+     * What one player offered, only the currencies known to {@link CurrencyTradeItem} are included
      */
-    public TradeResult(TradePlayer parent, TradePlayer target) {
-        this.given = new ArrayList<>();
-        this.received = new ArrayList<>();
-
-        parent.getCurrencies().forEach((k, v) -> {
-            final TradeItem item;
-            if (k instanceof VaultHook) {
-                item = new CurrencyTradeItem(CurrencyTradeItem.CurrencyType.ECONOMY, v);
-            } else if (k instanceof ExperienceHook) {
-                item = new CurrencyTradeItem(CurrencyTradeItem.CurrencyType.EXPERIENCE, v);
-            } else {
-                item = null;
-            }
-
-            if (item != null) {
-                this.given.add(item);
+    static List<TradeItem> toTradeItems(Map<CurrencyHook, Double> currencies, List<ItemStack> items) {
+        List<TradeItem> offer = new ArrayList<>();
+        currencies.forEach((hook, amount) -> {
+            if (hook instanceof VaultHook) {
+                offer.add(new CurrencyTradeItem(CurrencyTradeItem.CurrencyType.ECONOMY, amount));
+            } else if (hook instanceof ExperienceHook) {
+                offer.add(new CurrencyTradeItem(CurrencyTradeItem.CurrencyType.EXPERIENCE, amount));
             }
         });
-
-        target.getCurrencies().forEach((k, v) -> {
-            final TradeItem item;
-            if (k instanceof VaultHook) {
-                item = new CurrencyTradeItem(CurrencyTradeItem.CurrencyType.ECONOMY, v);
-            } else if (k instanceof ExperienceHook) {
-                item = new CurrencyTradeItem(CurrencyTradeItem.CurrencyType.EXPERIENCE, v);
-            } else {
-                item = null;
-            }
-
-            if (item != null) {
-                this.received.add(item);
-            }
-        });
-
-        parent.getTradeGui().getItems(false).forEach(itemStack -> {
-            if (itemStack == null) return;
-
-            this.given.add(new ItemStackTradeItem(itemStack.clone()));
-        });
-
-        target.getTradeGui().getItems(false).forEach(itemStack -> {
-            if (itemStack == null) return;
-
-            this.received.add(new ItemStackTradeItem(itemStack.clone()));
-        });
+        for (ItemStack item : items) {
+            offer.add(new ItemStackTradeItem(item.clone()));
+        }
+        return offer;
     }
 
     public List<TradeItem> received() {

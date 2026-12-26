@@ -55,6 +55,8 @@ public class TradeGui extends GuiFrame {
     protected final List<Integer> slots = getSlots("own-slots");
     protected final List<Integer> otherSlots = getSlots("partner-slots");
     private String currentTitle = "";
+    // copies of the own slots, what the partner's gui shows
+    private volatile List<ItemStack> offerView = List.of();
     // true while the player is in the currency dialog or shulker preview, so closing the trade gui does not abort
     private boolean inInput = false;
 
@@ -73,6 +75,8 @@ public class TradeGui extends GuiFrame {
         gui.setDragAction(this::handleDrag);
         gui.setPlayerInventoryAction(this::handleClickBottom);
         gui.setCloseGuiAction(this::handleClose);
+        // the cursor keeps its item, dropping it from a full inventory would destroy it
+        gui.setOutsideClickAction(event -> event.setCancelled(true));
 
         if (trade.isEnded()) return;
 
@@ -143,18 +147,34 @@ public class TradeGui extends GuiFrame {
 
         if (!opened) return;
 
-        TradeGui otherGui = player.getOtherPlayer().getTradeGui();
-        if (otherGui == null) return;
-        List<ItemStack> otherItems = otherGui.getItems(true);
+        List<ItemStack> otherItems = player.getOtherPlayer().getTradeGui().offerView;
         int n = 0;
         for (int slot : otherSlots) {
-            if (otherItems.get(n) != null)
+            if (n < otherItems.size() && otherItems.get(n) != null)
                 gui.updateItem(slot, new GuiItem(otherItems.get(n), event -> event.setCancelled(true)));
             n++;
         }
     }
 
     private void handleClickTop(InventoryClickEvent event) {
+        synchronized (trade) {
+            clickTop(event);
+        }
+    }
+
+    private void handleClickBottom(InventoryClickEvent event) {
+        synchronized (trade) {
+            clickBottom(event);
+        }
+    }
+
+    private void handleDrag(InventoryDragEvent event) {
+        synchronized (trade) {
+            drag(event);
+        }
+    }
+
+    private void clickTop(InventoryClickEvent event) {
         if (trade.isEnded()) {
             event.setCancelled(true);
             return;
@@ -181,9 +201,11 @@ public class TradeGui extends GuiFrame {
 
         if (!slots.contains(event.getSlot())) {
             event.setCancelled(true);
-            if (event.getCursor() == null) return;
-            player.getPlayer().getInventory().addItem(event.getCursor().clone());
-            event.getCursor().setAmount(0);
+            ItemStack cursor = event.getCursor();
+            if (cursor == null || cursor.getType().isAir()) return;
+            // whatever does not fit stays on the cursor
+            Map<Integer, ItemStack> left = player.getPlayer().getInventory().addItem(cursor.clone());
+            cursor.setAmount(left.isEmpty() ? 0 : left.values().iterator().next().getAmount());
             return;
         }
 
@@ -191,7 +213,7 @@ public class TradeGui extends GuiFrame {
         Scheduler.run(trade::update);
     }
 
-    private void handleClickBottom(InventoryClickEvent event) {
+    private void clickBottom(InventoryClickEvent event) {
         if (trade.isEnded()) {
             event.setCancelled(true);
             return;
@@ -223,7 +245,7 @@ public class TradeGui extends GuiFrame {
         Scheduler.run(trade::update);
     }
 
-    private void handleDrag(InventoryDragEvent event) {
+    private void drag(InventoryDragEvent event) {
         if (trade.isEnded()) {
             event.setCancelled(true);
             return;
@@ -390,6 +412,25 @@ public class TradeGui extends GuiFrame {
         return items;
     }
 
+    // must run on the viewer's thread
+    void snapshotOffer() {
+        List<ItemStack> items = getItems(true);
+        items.replaceAll(item -> item == null ? null : item.clone());
+        offerView = items;
+    }
+
+    // removes the offered items from the gui and returns them
+    List<ItemStack> takeItems() {
+        List<ItemStack> items = new ArrayList<>();
+        for (int slot : slots) {
+            ItemStack item = gui.getInventory().getItem(slot);
+            if (item == null || item.getType().isAir()) continue;
+            items.add(item.clone());
+            gui.getInventory().setItem(slot, null);
+        }
+        return items;
+    }
+
     public void updateTitle() {
         String newTitle = GUIS.getString("title")
                 .replace("%player%", player.getOtherPlayer().getPlayer().getName())
@@ -412,6 +453,7 @@ public class TradeGui extends GuiFrame {
 
     public void open() {
         Runnable runnable = () -> {
+            if (trade.isEnded()) return;
             gui.open(player.getPlayer());
             updateTitle();
             opened = true;

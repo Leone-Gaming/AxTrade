@@ -13,7 +13,9 @@ import static com.artillexstudios.axtrade.AxTrade.MESSAGEUTILS;
 public class Trades {
     private static final List<Trade> trades = new CopyOnWriteArrayList<>();
 
-    public static void addTrade(Player p1, Player p2) {
+    // synchronized so two accepts on different threads cannot put a player into two trades
+    public static synchronized void addTrade(Player p1, Player p2) {
+        if (isTrading(p1) || isTrading(p2)) return;
         Trade trade = new Trade(p1, p2);
         trades.add(trade);
         MESSAGEUTILS.sendLang(p1, "trade.started", Map.of("%player%", p2.getName()));
@@ -36,11 +38,9 @@ public class Trades {
 
     @Nullable
     public static Trade getTrade(Player player) {
-        synchronized (trades) {
-            for (Trade trade : trades) {
-                if (trade.player1.getPlayer().equals(player) || trade.player2.getPlayer().equals(player)) {
-                    return trade;
-                }
+        for (Trade trade : trades) {
+            if (trade.player1.getPlayer().equals(player) || trade.player2.getPlayer().equals(player)) {
+                return trade;
             }
         }
         return null;
