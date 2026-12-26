@@ -7,7 +7,7 @@ prefix: "<gradient:#00FFDD:#55FFFF><b>AxTrade</b></gradient> &7» "
 language: en_US
 
 # you must define at least 1
-# reloading will add new commands, however a restart is recommended when editing this
+# the first one is the main command, the rest are aliases; a restart is required after editing this
 command-aliases:
   - "axtrade"
   - "trade"

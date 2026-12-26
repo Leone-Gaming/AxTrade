@@ -1,10 +1,8 @@
 package com.artillexstudios.axtrade.trade;
 
-import com.artillexstudios.axapi.config.Config;
-import com.artillexstudios.axapi.nms.wrapper.ServerPlayerWrapper;
-import com.artillexstudios.axapi.utils.NumberUtils;
-import com.artillexstudios.axapi.utils.PlayerTextures;
+import com.artillexstudios.axtrade.config.Config;
 import com.artillexstudios.axtrade.utils.ItemBuilderUtil;
+import com.artillexstudios.axtrade.utils.NumberUtils;
 import dev.triumphteam.gui.components.GuiAction;
 import dev.triumphteam.gui.guis.BaseGui;
 import dev.triumphteam.gui.guis.GuiItem;
@@ -46,22 +44,19 @@ public class GuiFrame {
 
     protected ItemStack buildItem(@NotNull String key) {
         if (file.getSection(key) == null) return air;
-        return ItemBuilderUtil.newBuilder(file.getSection(key), player).get();
+        return ItemBuilderUtil.build(file.getSection(key), player);
     }
 
     protected ItemStack buildItem(@NotNull String key, Map<String, String> replacements) {
         if (file.getSection(key) == null) return air;
 
-        final PlayerTextures selfTextures = ServerPlayerWrapper.wrap(player.getPlayer()).textures();
-        final PlayerTextures otherTextures = ServerPlayerWrapper.wrap(trade.getOtherPlayer(player.getPlayer())).textures();
-
         final HashMap<String, String> map = new HashMap<>(replacements);
-        map.put("%own-head%", selfTextures.texture() == null ? "" : selfTextures.texture());
-        map.put("%partner-head%", otherTextures.texture() == null ? "" : otherTextures.texture());
+        map.put("%own-head%", ItemBuilderUtil.getTexture(player.getPlayer()));
+        map.put("%partner-head%", ItemBuilderUtil.getTexture(trade.getOtherPlayer(player.getPlayer())));
         map.put("%own-name%", player.getPlayer().getName());
         map.put("%partner-name%", trade.getOtherPlayer(player).getPlayer().getName());
 
-        return ItemBuilderUtil.newBuilder(file.getSection(key), map, player).get();
+        return ItemBuilderUtil.build(file.getSection(key), map, player);
     }
 
     protected void createItem(@NotNull String route) {

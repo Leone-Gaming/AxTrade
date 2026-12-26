@@ -1,8 +1,6 @@
 package com.artillexstudios.axtrade.trade;
 
-import com.artillexstudios.axapi.scheduler.Scheduler;
 import com.artillexstudios.axtrade.AxTrade;
-import com.artillexstudios.axapi.utils.PaperUtils;
 import com.artillexstudios.axtrade.api.events.AxTradeAbortEvent;
 import com.artillexstudios.axtrade.api.events.AxTradeCompleteEvent;
 import com.artillexstudios.axtrade.currency.CurrencyProcessor;
@@ -10,6 +8,7 @@ import com.artillexstudios.axtrade.hooks.currency.CurrencyHook;
 import com.artillexstudios.axtrade.trade.logging.TradeLogger;
 import com.artillexstudios.axtrade.utils.HistoryUtils;
 import com.artillexstudios.axtrade.utils.NumberUtils;
+import com.artillexstudios.axtrade.utils.Scheduler;
 import com.artillexstudios.axtrade.utils.SoundUtils;
 import com.artillexstudios.axtrade.utils.TaxUtils;
 import com.artillexstudios.axtrade.utils.Utils;
@@ -41,17 +40,20 @@ public class Trade {
         this.player2 = new TradePlayer(this, p2);
         player1.setOtherPlayer(player2);
         player2.setOtherPlayer(player1);
+        // only once both guis exist, on folia the players can click before this constructor is done
+        player1.getTradeGui().open();
+        player2.getTradeGui().open();
 
         HistoryUtils.writeToHistory(String.format("Started: %s - %s", player1.getPlayer().getName(), player2.getPlayer().getName()));
     }
 
     public void update() {
-        if (player1.getTradeGui() != null) player1.getTradeGui().update();
-        if (player2.getTradeGui() != null) player2.getTradeGui().update();
+        player1.getTradeGui().update();
+        player2.getTradeGui().update();
     }
 
     // the CompletableFuture is needed here to make sure that on folia the players' inventory are closed before processing to avoid race conditions
-    // on spigot this method don't cause any delay or thread switching
+    // on paper this method doesn't cause any delay or thread switching
     public CompletableFuture<Void> end() {
         ended = true;
         CompletableFuture<Void> task1 = new CompletableFuture<>();
@@ -74,6 +76,8 @@ public class Trade {
     }
 
     private void closeAndUpdate(Player player) {
+        // the player might be in the currency editor dialog
+        player.closeDialog();
         player.closeInventory();
         player.updateInventory();
     }
@@ -104,9 +108,7 @@ public class Trade {
             MESSAGEUTILS.sendLang(player2.getPlayer(), "trade.aborted", Map.of("%player%", player1.getPlayer().getName()));
             SoundUtils.playSound(player1.getPlayer(), "aborted");
             SoundUtils.playSound(player2.getPlayer(), "aborted");
-            Scheduler.get().runLater(task -> {
-                Trades.removeTrade(this);
-            }, 1);
+            Scheduler.runLater(() -> Trades.removeTrade(this), 1);
         }).exceptionally(throwable -> {
             throwable.printStackTrace();
             return null;
@@ -243,9 +245,7 @@ public class Trade {
                             )
                     );
 
-                    Scheduler.get().runLater(task -> {
-                        Trades.removeTrade(this);
-                    }, 1);
+                    Scheduler.runLater(() -> Trades.removeTrade(this), 1);
                 }).exceptionally(throwable -> {
                     throwable.printStackTrace();
                     return null;
@@ -281,8 +281,7 @@ public class Trade {
     }
 
     private void addOrDrop(Inventory inventory, List<ItemStack> items, Location location) {
-        boolean folia = PaperUtils.isFolia();
-        boolean sync = folia ? Scheduler.get().isOwnedByCurrentRegion(location) : Bukkit.isPrimaryThread();
+        boolean sync = Bukkit.isOwnedByCurrentRegion(location);
 
         Location copy = location.clone();
         Runnable runnable = () -> {
@@ -295,17 +294,15 @@ public class Trade {
         if (sync) {
             runnable.run();
         } else {
-            Scheduler.get().runAt(copy, runnable);
+            Scheduler.runAt(copy, runnable);
         }
     }
 
     private void execute(Player player, Runnable runnable) {
-        boolean folia = PaperUtils.isFolia();
-        boolean sync = folia ? Scheduler.get().isOwnedByCurrentRegion(player.getLocation()) : Bukkit.isPrimaryThread();
-        if (sync) {
+        if (Bukkit.isOwnedByCurrentRegion(player)) {
             runnable.run();
         } else {
-            Scheduler.get().run(player, task -> runnable.run(), runnable);
+            Scheduler.run(player, runnable, runnable);
         }
     }
 }

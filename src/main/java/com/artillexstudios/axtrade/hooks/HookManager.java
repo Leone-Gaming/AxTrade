@@ -1,12 +1,12 @@
 package com.artillexstudios.axtrade.hooks;
 
-import com.artillexstudios.axapi.libs.boostedyaml.block.implementation.Section;
-import com.artillexstudios.axapi.utils.StringUtils;
 import com.artillexstudios.axtrade.hooks.currency.CurrencyHook;
 import com.artillexstudios.axtrade.hooks.currency.ExperienceHook;
 import com.artillexstudios.axtrade.hooks.currency.PlaceholderCurrencyHook;
 import com.artillexstudios.axtrade.hooks.currency.VaultHook;
 import com.artillexstudios.axtrade.hooks.other.Placeholders;
+import com.artillexstudios.axtrade.utils.StringUtils;
+import dev.dejvokep.boostedyaml.block.implementation.Section;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
@@ -23,7 +23,7 @@ public class HookManager {
         updateHooks();
 
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
-            new Placeholders();
+            new Placeholders().register();
         }
     }
 
@@ -35,13 +35,13 @@ public class HookManager {
 
         if (HOOKS.getBoolean("currencies.Vault.register", true) && Bukkit.getPluginManager().getPlugin("Vault") != null) {
             currency.add(new VaultHook());
-            Bukkit.getConsoleSender().sendMessage(StringUtils.formatToString("&#33FF33[AxTrade] Hooked into Vault!"));
+            Bukkit.getConsoleSender().sendMessage(StringUtils.format("&#33FF33[AxTrade] Hooked into Vault!"));
         }
 
         for (String str : HOOKS.getSection("placeholder-currencies").getRoutesAsStrings(false)) {
             if (!HOOKS.getBoolean("placeholder-currencies." + str + ".register", false)) continue;
             currency.add(new PlaceholderCurrencyHook(str, HOOKS.getSection("placeholder-currencies." + str)));
-            Bukkit.getConsoleSender().sendMessage(StringUtils.formatToString("&#33FF33[AxTrade] Loaded placeholder currency " + str + "!"));
+            Bukkit.getConsoleSender().sendMessage(StringUtils.format("&#33FF33[AxTrade] Loaded placeholder currency " + str + "!"));
         }
 
         for (CurrencyHook hook : currency) hook.setup();
@@ -60,7 +60,7 @@ public class HookManager {
             HOOKS.save();
         }
 
-        Bukkit.getConsoleSender().sendMessage(StringUtils.formatToString("&#33FF33[AxTrade] Hooked into " + plugin.getName() + "! Note: Check the currencies.yml for settings!"));
+        Bukkit.getConsoleSender().sendMessage(StringUtils.format("&#33FF33[AxTrade] Hooked into " + plugin.getName() + "! Note: Check the currencies.yml for settings!"));
     }
 
     @NotNull

@@ -1,34 +1,50 @@
 package com.artillexstudios.axtrade.hooks.other;
 
-import com.artillexstudios.axapi.placeholders.PlaceholderHandler;
+import com.artillexstudios.axtrade.AxTrade;
 import com.artillexstudios.axtrade.trade.Trade;
 import com.artillexstudios.axtrade.trade.Trades;
+import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import static com.artillexstudios.axtrade.AxTrade.TOGGLED;
 
-public class Placeholders {
+public class Placeholders extends PlaceholderExpansion {
 
-    public Placeholders() {
-        PlaceholderHandler.register("trading", ctx -> {
-            Player player = ctx.resolve(Player.class);
-            return "" + Trades.isTrading(player);
-        }, true);
+    @Override
+    public @NotNull String getIdentifier() {
+        return "axtrade";
+    }
 
-        PlaceholderHandler.register("partner", ctx -> {
-            Player player = ctx.resolve(Player.class);
-            Trade trade = Trades.getTrade(player);
-            if (trade == null) return "";
-            return trade.getOtherPlayer(player).getName();
-        }, true);
+    @Override
+    public @NotNull String getAuthor() {
+        return String.join(", ", AxTrade.getInstance().getPluginMeta().getAuthors());
+    }
 
-        PlaceholderHandler.register("enabled", ctx -> {
-            Player player = ctx.resolve(Player.class);
-            return "" + !TOGGLED.getBoolean("toggled." + player.getUniqueId(), false);
-        }, true);
+    @Override
+    public @NotNull String getVersion() {
+        return AxTrade.getInstance().getPluginMeta().getVersion();
+    }
 
-        PlaceholderHandler.register("active_trades", ctx -> {
-            return "" + Trades.getTrades().size();
-        }, true);
+    @Override
+    public boolean persist() {
+        return true;
+    }
+
+    @Override
+    public @Nullable String onPlaceholderRequest(Player player, @NotNull String params) {
+        if (params.equals("active_trades")) return "" + Trades.getTrades().size();
+        if (player == null) return "";
+
+        return switch (params) {
+            case "trading" -> "" + Trades.isTrading(player);
+            case "partner" -> {
+                Trade trade = Trades.getTrade(player);
+                yield trade == null ? "" : trade.getOtherPlayer(player).getName();
+            }
+            case "enabled" -> "" + !TOGGLED.getBoolean("toggled." + player.getUniqueId(), false);
+            default -> null;
+        };
     }
 }

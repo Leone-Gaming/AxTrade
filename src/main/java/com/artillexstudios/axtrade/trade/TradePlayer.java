@@ -1,6 +1,5 @@
 package com.artillexstudios.axtrade.trade;
 
-import com.artillexstudios.axapi.scheduler.Scheduler;
 import com.artillexstudios.axtrade.hooks.HookManager;
 import com.artillexstudios.axtrade.hooks.currency.CurrencyHook;
 import com.artillexstudios.axtrade.utils.NumberUtils;
@@ -35,11 +34,7 @@ public class TradePlayer {
 
     public void setOtherPlayer(TradePlayer otherPlayer) {
         this.otherPlayer = otherPlayer;
-
-        Scheduler.get().runAt(otherPlayer.getPlayer().getLocation(), scheduledTask -> {
-            this.tradeGui = new TradeGui(trade, this);
-            this.tradeGui.open();
-        });
+        this.tradeGui = new TradeGui(trade, this);
     }
 
     public Player getPlayer() {
@@ -127,7 +122,7 @@ public class TradePlayer {
 
     public Result setCurrency(String currency, String am) {
         final Double unformatted = NumberUtils.parseNumber(am);
-        if (unformatted == null && !com.artillexstudios.axapi.utils.NumberUtils.isDouble(am)) return Result.NOT_A_NUMBER;
+        if (unformatted == null && !NumberUtils.isDouble(am)) return Result.NOT_A_NUMBER;
         double amount = unformatted == null ? Double.parseDouble(am) : unformatted;
         if (Double.isNaN(amount)) return Result.NOT_A_NUMBER;
         final CurrencyHook currencyHook = HookManager.getCurrencyHook(currency);

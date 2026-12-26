@@ -1,8 +1,8 @@
 package com.artillexstudios.axtrade.trade;
 
-import com.artillexstudios.axapi.scheduler.Scheduler;
 import com.artillexstudios.axtrade.request.Request;
 import com.artillexstudios.axtrade.request.Requests;
+import com.artillexstudios.axtrade.utils.Scheduler;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -13,7 +13,7 @@ import static com.artillexstudios.axtrade.AxTrade.MESSAGEUTILS;
 public class TradeTicker {
 
     public static void start() {
-        Scheduler.get().runTimer(scheduledTask -> {
+        Scheduler.runTimer(() -> {
             for (Trade trade : Trades.getTrades()) {
                 if (trade.isEnded()) continue;
                 if (!(trade.player1.hasConfirmed() && trade.player2.hasConfirmed())) continue;

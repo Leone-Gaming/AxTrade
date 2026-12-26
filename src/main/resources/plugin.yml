@@ -1,7 +1,7 @@
 name: AxTrade
 version: '${project.version}'
 main: com.artillexstudios.axtrade.AxTrade
-api-version: '1.20'
+api-version: '1.21.8'
 folia-supported: true
 
 depend:
@@ -20,3 +20,4 @@ permissions:
 softdepend:
   - PlaceholderAPI
   - Vault
+  - packetevents
